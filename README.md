@@ -77,17 +77,12 @@ npm run preview
 
 ### 飞书多维表格配置
 
-插件会自动在飞书多维表格中创建以下字段：
+插件在初始化和写入时会自动检查并创建以下两个文本字段（若不存在）：
 
-- **关键词**：搜索使用的关键词
-- **笔记链接**：小红书笔记的URL
-- **笔记标题**：笔记的标题内容
-- **笔记内容**：笔记的详细内容
-- **作者**：笔记作者信息
-- **发布时间**：笔记发布时间
-- **点赞数**：笔记点赞数量
-- **收藏数**：笔记收藏数量
-- **评论数**：笔记评论数量
+- **关键词**：本次采集使用的搜索关键词
+- **笔记链接**：小红书笔记的 URL
+
+> 当前版本仅写入「关键词」和「笔记链接」两个字段。如需采集标题、作者、点赞数等更多信息，可参考下方「开发指南 → 添加新的数据字段」自行扩展。
 
 ### API配置
 
@@ -145,7 +140,7 @@ class CollectionService {
   // 采集小红书笔记
   async collectNotes(
     keyword: string,
-    cookies: string,
+    userCookies: string,
     noteCount: number,
     progressCallback?: (progress: number, message: string) => void,
     newNotesCallback?: (newNoteUrls: string[]) => void
@@ -174,9 +169,9 @@ class TableService {
 
 ### 添加新的数据字段
 
-1. 在 `src/table-service.ts` 的 `FIELD_DEFINITIONS` 中添加新字段定义
-2. 在数据采集服务中获取对应的数据
-3. 在写入逻辑中处理新字段的数据填充
+1. 在 `src/table-service.ts` 的 `ensureRequiredFields()` 中，按「关键词」「笔记链接」的写法新增字段的检查/创建逻辑
+2. 在 `src/collection-service.ts` 中采集对应的数据
+3. 在 `src/table-service.ts` 的 `writeNotes()` 中，将新字段写入 `addRecord` 的 `fields`
 
 ### 自定义采集逻辑
 
@@ -202,13 +197,13 @@ export class XiaohongshuAPI {
 ## 常见问题
 
 ### Q: 采集过程中出现网络错误怎么办？
-A: 插件内置了重试机制，会自动重试失败的请求。如果持续失败，请检查网络连接和API密钥配置。
+A: 采集任务创建后，插件会每隔 20 秒轮询一次任务状态、最长等待约 30 分钟。如果请求失败或长时间无结果，请检查网络连接、AIZNT API 密钥与小红书 Cookie 是否有效。
 
 ### Q: 数据没有正确写入表格？
 A: 请检查飞书应用的权限配置，确保有多维表格的写入权限。
 
 ### Q: 如何提高采集效率？
-A: 可以调整 `config.ts` 中的请求超时时间和重试次数，或优化网络代理配置。
+A: 可以在 `src/config.ts` 中调整请求超时时间（`API.TIMEOUT`），或优化网络代理配置；单次采集数量可在插件界面按需设置（1-100）。
 
 ### Q: 支持批量采集吗？
 A: 是的，插件支持批量采集，可以通过设置笔记数量参数控制采集规模。
@@ -228,4 +223,3 @@ A: 是的，插件支持批量采集，可以通过设置笔记数量参数控�
 ## 技术支持
 
 如有问题或建议，请联系开发团队。
-# feishu-sidebar-plugin
